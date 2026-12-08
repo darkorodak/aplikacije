@@ -210,6 +210,7 @@ body.dropping .main{outline:4px dashed var(--k1);outline-offset:-8px;background:
  <div class="kp" id="kp"></div>
  <span class="sp"></span>
  <div class="sz" title="Veličina tablice"><button id="zM" aria-label="Manje">A−</button><button id="zP" aria-label="Veće">A+</button><span id="zL"></span></div>
+ <button class="btn" id="bKp" title="Napravi jednu HTML datoteku sa svim kandidatima i CV-ovima za slanje mailom ili WeTransferom">📤 Kopija za slanje</button>
  <button class="btn" id="bBk" title="Spremi sigurnosnu kopiju svih podataka i CV-ova u jednu datoteku"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg>Backup</button>
  <button class="btn" id="bRs" title="Vrati podatke iz backup datoteke"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 17v3h16v-3"/></svg>Vrati</button>
  <span class="bk" id="bkI"></span>
@@ -744,9 +745,27 @@ let rsz;window.addEventListener("resize",()=>{clearTimeout(rsz);rsz=setTimeout(r
   render()},e=>{clearTimeout(tm);setSync("Oblak nije dostupan",true)});
  db.doc("postavke/opce").onSnapshot(s=>{if(s.exists){cfg={...cfg,...s.data()};migCfg();showCfg();render()}},()=>{});
 })();
+(function(){const kp=document.getElementById("bKp");if(!kp)return;
+kp.onclick=async()=>{if(!cands.length){toast("Nema kandidata za slanje.");return}
+ toast("Pripremam kopiju za slanje…");let src="";
+ try{const r=await fetch(location.href.split("#")[0],{cache:"no-store"});if(r.ok)src=await r.text()}catch(e){}
+ if(src.indexOf('id="bKp"')<0){toast("Kopiju napravi iz aplikacije otvorene preko interneta (darkorodak.github.io/aplikacije).");return}
+ const cv={};for(const c of cands){if(!c.cv)continue;let b=null;try{if(c.cv.id){const r=await fetch("/_blob/"+c.cv.id);if(r.ok)b=await r.blob()}else b=await idbGet(c.id)}catch(e){}if(b)cv[c.id]={name:c.cv.name,data:await b2b64(b)}}
+ const n=new Date(),tag="kopija-"+n.getTime(),T="razgovori-cv-"+tag;
+ const list=cands.map(norm).map(c=>({...c,cv:cv[c.id]?{name:cv[c.id].name,id:"",local:true}:null}));
+ const ds=pad(n.getDate())+"."+pad(n.getMonth()+1)+"."+n.getFullYear()+".";
+ const data=JSON.stringify({cfg,cands:list,cv}).replace(/</g,"\\u003c");
+ const S="<scr"+"ipt ",E="</scr"+"ipt>",cut=(a)=>{const p=src.indexOf(S+a+">");if(p>=0){const q=src.indexOf(E,p);src=src.slice(0,p)+src.slice(q+E.length)}};cut("data-kopija");cut("data-odsync");src=src.replace(/<link rel="manifest"[^>]*>/,"");{const p=src.indexOf('<button class="btn" id="bKp"');if(p>=0)src=src.slice(0,p)+src.slice(src.indexOf("</button>",p)+9)}
+ src=src.split("razgovori-cv-uvoz").join(T);
+ const boot='<script type="application/json" id="kopijaPodaci">'+data+'<\/script><script>(function(){var T="'+T+'";try{if(localStorage.getItem(T+".v1")==null){var o=JSON.parse(document.getElementById("kopijaPodaci").textContent);localStorage.setItem(T+".v1",JSON.stringify({cands:o.cands,cfg:o.cfg}));var r=indexedDB.open(T,1);r.onupgradeneeded=function(){r.result.createObjectStore("cv")};r.onsuccess=function(){var st=r.result.transaction("cv","readwrite").objectStore("cv");for(var id in o.cv){var b=atob(o.cv[id].data),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);st.put(new Blob([u],{type:"application/pdf"}),id)}}}}catch(e){}})();<\/script>';
+ const ban='<div style="position:sticky;top:0;z-index:9999;background:#fff4d6;color:#5a4300;font:13px system-ui,sans-serif;padding:6px 12px;border-bottom:1px solid #e8d49a;text-align:center">Kopija kandidata od '+ds+' ('+list.length+' kandidata) – promjene ostaju samo na ovom uređaju.</div>';
+ const i=src.indexOf("<script>");src=src.slice(0,i)+boot+src.slice(i);
+ const b=src.search(/<body[^>]*>/);if(b>=0){const e=src.indexOf(">",b)+1;src=src.slice(0,e)+ban+src.slice(e)}
+ await save("KANDIDATI kopija "+iso(n)+".html",new Blob([src],{type:"text/html"}))}})();
+
 }
 </script>
-<script>
+<script data-odsync>
 /* OneDrive sync za HTML aplikacije (GitHub Pages + Microsoft Graph). Postavke: */
 const OD={clientId:'5f9bc3a3-205b-43a2-8a18-1e39acecd8f9',file:"02.2_KANDIDATI_SVI.json",keys:["razgovori-cv-uvoz.v1"],pillCss:""};
 (()=>{
